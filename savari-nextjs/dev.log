@@ -1,0 +1,22 @@
+$ next dev --turbo
+   ▲ Next.js 15.3.4 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.1.114:3000
+   - Environments: .env.local, .env
+
+ ✓ Starting...
+ ✓ Compiled instrumentation Node.js in 10ms
+ ✓ Compiled instrumentation Edge in 14ms
+ ✓ Compiled middleware in 70ms
+📊 Application instrumentation initialized
+ ✓ Ready in 896ms
+ ⚠ Webpack is configured while Turbopack is not, which may cause problems.
+ ⚠ See instructions if you need to configure Turbopack:
+  https://nextjs.org/docs/app/api-reference/next-config-js/turbo
+
+📊 Application instrumentation initialized
+ ○ Compiling /test-posthog ...
+ ✓ Compiled /test-posthog in 1577ms
+ GET /test-posthog 200 in 1851ms
+ GET /test-posthog 200 in 35ms
+[?25h

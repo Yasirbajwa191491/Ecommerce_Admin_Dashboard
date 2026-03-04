@@ -1,0 +1,1 @@
+ALTER TABLE "movements" ALTER COLUMN "vat" SET DEFAULT 'income';

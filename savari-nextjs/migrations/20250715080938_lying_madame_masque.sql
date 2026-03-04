@@ -1,0 +1,6 @@
+-- This migration intentionally left blank.
+-- Originally this file dropped foreign key constraints from the "vehicles" table:
+--   1. vehicles_class_vehicle_classes_id_fk
+--   2. vehicles_type_vehicle_type_id_fk
+-- Those constraints are required for referential integrity and should remain, so the
+-- statements were removed to preserve the migration chain without altering the schema. 

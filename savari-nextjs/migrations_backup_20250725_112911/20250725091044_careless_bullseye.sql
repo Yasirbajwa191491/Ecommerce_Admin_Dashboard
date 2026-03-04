@@ -1,0 +1,1 @@
+ALTER TABLE "operator_settings" ALTER COLUMN "deposit_percentage" SET DEFAULT '0';

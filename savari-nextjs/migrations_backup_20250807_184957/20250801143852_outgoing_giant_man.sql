@@ -1,0 +1,1 @@
+ALTER TABLE "operator_settings" ADD COLUMN IF NOT EXISTS "booking_email" text;

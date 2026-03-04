@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1752662615571,
+      "tag": "20250716104335_smiling_nightmare",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1752766555228,
+      "tag": "20250717153555_zippy_amphibian",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1753259200000,
+      "tag": "20250723000000_add_import_job_id_to_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1753258294524,
+      "tag": "20250723081134_sloppy_silver_surfer",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1753276604815,
+      "tag": "20250723131644_unusual_black_queen",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1753338551832,
+      "tag": "20250724062911_lazy_the_phantom",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1753434375281,
+      "tag": "20250725090615_quiet_killraven",
+      "breakpoints": true
+    }
+  ]
+}

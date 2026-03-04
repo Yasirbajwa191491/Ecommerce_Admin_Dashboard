@@ -1,0 +1,200 @@
+name: 🔍 Migration Conflict Check
+
+on:
+  pull_request:
+    branches: [dev, main, staging]
+    paths:
+      - 'migrations/**'
+      - 'src/db/schema/**'
+      - 'drizzle.config.ts'
+
+# Add permissions for the workflow to comment on PRs
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  migration-check:
+    name: Check Migration Conflicts
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for conflict detection
+          
+      - name: 🏗️ Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+          
+      - name: 📦 Install Dependencies
+        run: bun install --frozen-lockfile
+        
+      - name: 🔍 Check Migration Conflicts
+        run: |
+          echo "🔍 Running migration conflict detection..."
+          
+          # Check if migrations directory exists
+          if [ ! -d "migrations" ]; then
+            echo "✅ No migrations directory found - no conflicts possible"
+            exit 0
+          fi
+          
+          # Run enhanced validation (migration-focused only)
+          echo "📊 Running enhanced migration validation..."
+          if ! bun run migrate:validate-enhanced; then
+            echo "❌ Migration validation failed - see details above"
+            echo "🔧 Fix conflicts before merging this PR"
+            exit 1
+          fi
+          
+          echo "✅ No migration conflicts detected!"
+          
+      - name: 📊 Check Schema Consistency  
+        run: |
+          echo "📊 Checking schema consistency..."
+          
+          # Count existing migrations before generating
+          BEFORE_COUNT=$(find migrations -name "*.sql" -type f | wc -l)
+          
+          # Generate what the migration should be
+          bun run drizzle-kit generate
+          
+          # Count migrations after generating
+          AFTER_COUNT=$(find migrations -name "*.sql" -type f | wc -l)
+          
+          # Check if any new migration was generated
+          if [ "$AFTER_COUNT" -gt "$BEFORE_COUNT" ]; then
+            echo "⚠️ Schema changes detected but no migration in PR!"
+            echo "Please run 'bun run db:generate' to create migration"
+            
+            # Clean up the generated migration file(s)
+            NEWEST_MIGRATION=$(ls -t migrations/*.sql | head -n1)
+            if [ -f "$NEWEST_MIGRATION" ]; then
+              echo "🧹 Cleaning up generated migration: $(basename $NEWEST_MIGRATION)"
+              rm -f "$NEWEST_MIGRATION"
+            fi
+            
+            exit 1
+          fi
+          
+          echo "✅ Schema is consistent with migrations"
+          
+      - name: 🧪 Test Migration Application
+        env:
+          DATABASE_URL: "postgresql://test:test@localhost:5432/test_db"
+        run: |
+          echo "🧪 Testing migration application..."
+          
+          # Start test database
+          docker run -d \
+            --name test-postgres \
+            -e POSTGRES_PASSWORD=test \
+            -e POSTGRES_USER=test \
+            -e POSTGRES_DB=test_db \
+            -p 5432:5432 \
+            postgres:15-alpine
+            
+          # Wait for database to be ready (with better checking)
+          echo "⏳ Waiting for PostgreSQL to be ready..."
+          for i in {1..30}; do
+            if docker exec test-postgres pg_isready -U test -d test_db; then
+              echo "✅ PostgreSQL is ready after ${i} attempts"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "❌ PostgreSQL failed to become ready after 30 attempts"
+              docker logs test-postgres
+              docker stop test-postgres
+              exit 1
+            fi
+            sleep 2
+          done
+          
+          # Test database connection
+          echo "🔍 Testing database connection..."
+          if ! docker exec test-postgres psql -U test -d test_db -c "SELECT 1;"; then
+            echo "❌ Database connection failed!"
+            docker logs test-postgres
+            docker stop test-postgres
+            exit 1
+          fi
+          
+          # Test migration application with verbose output
+          echo "📦 Applying migrations..."
+          echo "🔍 Environment check:"
+          echo "DATABASE_URL: $DATABASE_URL"
+          echo "PWD: $(pwd)"
+          echo "Files in migrations/:"
+          ls -la migrations/ || echo "No migrations directory"
+          
+          # Try migration with explicit verbose output
+          echo "🚀 Running drizzle-kit migrate..."
+          
+          # Capture drizzle-kit output for debugging
+          echo "📋 Drizzle-kit migrate output:"
+          if bun run drizzle-kit migrate 2>&1; then
+            echo "✅ Migration completed successfully"
+          else
+            MIGRATE_EXIT_CODE=$?
+            echo "❌ Migration application failed with exit code: $MIGRATE_EXIT_CODE"
+            echo ""
+            echo "🔍 Debugging information:"
+             echo "- DATABASE_URL: $DATABASE_URL"
+             echo "- Drizzle config file exists: $(test -f drizzle.config.ts && echo 'Yes' || echo 'No')"
+             echo "- Current working directory: $(pwd)"
+            echo "- Migration files:"
+            ls -la migrations/*.sql 2>/dev/null || echo "No .sql files found"
+            echo ""
+            echo "🔍 Database connectivity test:"
+            if docker exec test-postgres psql -U test -d test_db -c "SELECT version();" 2>&1; then
+              echo "✅ Database connection works"
+            else
+              echo "❌ Database connection failed"
+            fi
+            echo ""
+            echo "🔍 Database logs:"
+            docker logs test-postgres
+            docker stop test-postgres
+            exit 1
+          fi
+          
+          # Cleanup
+          docker stop test-postgres
+          
+          echo "✅ Migrations apply successfully"
+          
+      - name: 📝 Comment Results
+        if: failure()
+        uses: actions/github-script@v7
+        continue-on-error: true  # Don't fail workflow if commenting fails
+        with:
+          script: |
+            try {
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## ❌ Migration Check Failed
+                
+                **Migration conflicts detected in this PR!**
+                
+                ### 🔧 How to Fix:
+                1. Pull latest changes: \`git pull origin dev\`
+                2. Check conflicts: \`bun run migrate:validate-enhanced\`
+                3. If needed, regenerate migration: \`bun run db:generate\`
+                4. Test locally: \`bun run migrate:validate\`
+                
+                ### 📚 Need Help?
+                Check the [Migration Guide](./docs/MIGRATION_CLEANUP_GUIDE.md) for detailed instructions.
+                
+                **Do not merge until this check passes! ⚠️**`
+              });
+              console.log('✅ Comment posted successfully');
+            } catch (error) {
+              console.log('⚠️ Could not post comment (insufficient permissions):', error.message);
+              console.log('Migration check failed - see workflow logs for details');
+            } 
