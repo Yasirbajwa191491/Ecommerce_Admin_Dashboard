@@ -1,2 +1,0 @@
-ALTER TABLE "operator_settings" ALTER COLUMN "deposit_percentage" SET DATA TYPE numeric(19, 2);--> statement-breakpoint
-ALTER TABLE "operator_settings" ALTER COLUMN "deposit_percentage" SET DEFAULT '0';

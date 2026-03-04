@@ -1,1 +1,0 @@
-ALTER TABLE "invoices" ADD COLUMN "deposit_due_date" timestamp with time zone;

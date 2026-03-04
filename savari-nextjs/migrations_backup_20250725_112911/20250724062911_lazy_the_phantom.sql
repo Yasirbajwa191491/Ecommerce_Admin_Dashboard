@@ -1,1 +1,0 @@
-ALTER TABLE "integration_settings" ADD COLUMN "wonderful_webhook_secret" text;

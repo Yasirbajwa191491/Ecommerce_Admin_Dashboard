@@ -1,1 +1,0 @@
-ALTER TABLE "driver_movements" ADD COLUMN "notes" text;
